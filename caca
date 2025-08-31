@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Upload Foto Helm</title>
+<style>
+body { font-family: Arial, sans-serif; text-align: center; padding: 20px; background:#f5f5f5; }
+button { padding: 10px 20px; margin: 5px; cursor:pointer; }
+video, canvas { margin-top: 10px; border:1px solid #ccc; }
+</style>
+</head>
+<body>
+<h2>Ambil atau Upload Foto Helm</h2>
+
+<!-- Preview helm -->
+<img src="https://i.imgur.com/yourHelmetImage.png" alt="Helm" width="200"><br><br>
+
+<!-- Upload file -->
+<input type="file" id="fileInput" accept="image/*"><br><br>
+
+<!-- Kamera -->
+<button id="cameraBtn">Ambil Foto dengan Kamera</button><br>
+<video id="video" width="300" height="200" autoplay style="display:none;"></video>
+<canvas id="canvas" style="display:none;"></canvas><br>
+
+<button id="sendBtn">Kirim ke Bot Telegram</button>
+
+<script>
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const fileInput = document.getElementById('fileInput');
+let imageData = null;
+
+// Kamera
+document.getElementById('cameraBtn').addEventListener('click', async () => {
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        video.style.display = 'block';
+        video.srcObject = stream;
+        setTimeout(() => {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            imageData = canvas.toDataURL('image/png');
+            alert('Foto diambil! Klik kirim.');
+            video.style.display = 'none';
+            stream.getTracks().forEach(track => track.stop());
+        }, 3000);
+    } catch (err) {
+        alert('Tidak bisa mengakses kamera: ' + err);
+    }
+});
+
+// Upload file
+fileInput.addEventListener('change', () => {
+    const file = fileInput.files[0];
+    const reader = new FileReader();
+    reader.onload = () => { imageData = reader.result; };
+    reader.readAsDataURL(file);
+});
+
+// Kirim ke bot
+document.getElementById('sendBtn').addEventListener('click', () => {
+    if (!imageData) return alert('Belum ada foto!');
+
+    const BOT_TOKEN = '7056584508:AAEaHy7qLwW_rGySTgFbHM7Jn0qogehHNlo'; // Ganti jika mau
+    const CHAT_ID = '7697012288'; // ID owner
+
+    fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: CHAT_ID, photo: imageData })
+    })
+    .then(res => res.json())
+    .then(() => alert('Terkirim ke Telegram!'))
+    .catch(err => alert('Gagal mengirim: ' + err));
+});
+</script>
+</body>
+</html>
